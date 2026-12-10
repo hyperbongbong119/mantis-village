@@ -160,6 +160,38 @@ h3{font:17px Jua,sans-serif;font-weight:400;margin:12px 0 6px}
 .bub svg{width:22px;height:22px;flex:none}
 .bub.ic{padding:4px 6px}
 @keyframes bub{0%{transform:translate(-50%,-80%) scale(.4);opacity:0}12%{transform:translate(-50%,-100%) scale(1.08);opacity:1}20%{transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+
+/* ---------- Glass UI: frosted panels that stay readable over bright meadow and dark sea ---------- */
+:root{--glass:rgba(255,255,255,.66);--glass2:rgba(255,255,255,.8);--gline:rgba(255,255,255,.85);--gshadow:0 10px 30px rgba(12,44,30,.2),0 1px 0 rgba(255,255,255,.6) inset;--blur:blur(16px) saturate(165%)}
+.glass,#card,.chipb,#isl button,#shot,.tst,.tag,.bub{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.chipb,#isl button,#shot{background:var(--glass);border:1px solid var(--gline);box-shadow:var(--gshadow);color:#173a28}
+#isl button:hover,#shot:hover{background:var(--glass2)}
+#card{background:var(--glass);border:1px solid var(--gline);box-shadow:var(--gshadow)}
+#card .ch{background:rgba(47,138,74,.86)}
+#card .cb{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.75))}
+.tst{background:var(--glass2);border:1px solid var(--gline)}
+.tag{background:rgba(23,58,40,.72);border:1px solid rgba(255,255,255,.25)}
+#hint{display:inline-block;right:auto;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);text-shadow:none}
+/* night: dark glass, light text */
+body.night{--glass:rgba(16,30,44,.58);--glass2:rgba(16,30,44,.74);--gline:rgba(160,200,255,.28);--gshadow:0 10px 30px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.08) inset}
+body.night .chipb,body.night #isl button,body.night #shot,body.night .tst{color:#e8f1ff}
+body.night #hint{background:rgba(16,30,44,.55);color:#dfe9ff}
+@media(min-width:901px){
+ main{grid-template-columns:minmax(0,1fr);position:relative}
+ aside{position:absolute;right:14px;top:14px;bottom:14px;width:400px;z-index:8;border:1px solid var(--gline);border-radius:22px;overflow:hidden;background:var(--glass);box-shadow:var(--gshadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+ .tabs{background:rgba(255,255,255,.35)}
+ .tabs button[aria-selected=true]{background:rgba(255,255,255,.92)}
+ #isl{right:428px}
+ #topbar{right:428px}
+ #toast{left:calc(50% - 207px)}
+ .card,.row,.sum div,.ms,.dc,.album button{background:rgba(255,255,255,.82)}
+ .fact{background:rgba(242,249,239,.85)}
+ body.night aside .tabs{background:rgba(255,255,255,.08)}
+ body.night .tabs button{color:#c9d6e6}
+ body.night .tabs button[aria-selected=true]{background:rgba(255,255,255,.92);color:var(--leaf)}
+ body.night aside h2,body.night aside h3,body.night aside>#panel>.mut,body.night aside #panel>p.mut{color:#eef4ff}
+ body.night #panel>.mut,body.night #panel h2+.mut{color:#c9d6e6}
+}
 @media(max-width:900px){.app{height:auto;min-height:100%}main{grid-template-columns:minmax(0,1fr)}#view{height:64vh}aside{border-left:0;border-top:4px solid #173a28}#panel{overflow:visible}}
 @media(max-width:1100px){#sfx,#gfx{display:none}}
 @media(max-width:560px){.dew small,#dn,#sfx,#bgm{display:none}header{gap:8px}}
@@ -707,6 +739,40 @@ function spawnFac(f){
  const slots=b.sl.map(s=>{const w=V(s.x,s.y,s.z).applyMatrix4(b.g.matrixWorld);return Object.assign({},s,{wx:w.x,wy:w.y,wz:w.z,wry:s.ry+f.ry,occ:null})});
  FX[f.id]=Object.assign(b,{f,slots,bubble:null,acc:0});lvDeco(FX[f.id]);
 }
+
+// ---------- build animation: foundation -> pillars/walls -> roof, ending exactly as the real building ----------
+const BUILDS=[],FXP=[];
+const easeBack=k=>{const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
+function dustAt(x,y,z,n=6,col=0xf3ead6){for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75,depthWrite:false}));m.position.set(x+R(-.4,.4),y+.1,z+R(-.4,.4));m.userData={v:V(R(-.6,.6),R(.4,1.1),R(-.6,.6)),t:0,life:R(.7,1.1)};scene.add(m);FXP.push(m)}}
+function animateBuild(X){
+ const g=X.g;g.updateMatrixWorld(true);const base=g.position.y;
+ const items=g.children.filter(c=>c!==X.deco).map(o=>{const bb=new THREE.Box3().setFromObject(o);return{o,s0:o.scale.clone(),p0:o.position.clone(),lo:bb.isEmpty()?0:bb.min.y-base,hi:bb.isEmpty()?0:bb.max.y-base}});
+ items.sort((a,b)=>(a.lo-b.lo)||(a.hi-b.hi));
+ const tot=new THREE.Box3().setFromObject(g),H=Math.max(1,tot.max.y-base),N=items.length;
+ // three phases by height: foundation (low & flat), pillars/walls (middle), roof (top)
+ items.forEach((it,i)=>{const ph=it.lo<.12&&it.hi<.45?0:(it.lo>H*.45?2:1);it.ph=ph;it.t0=ph*1.4+(i/N)*1.2;it.o.scale.setScalar(.0001);it.o.visible=true});
+ if(X.deco)X.deco.visible=false;
+ // scaffold
+ const sz=tot.getSize(V()),c=tot.getCenter(V()),sc=new THREE.Group(),wd=toon(0xd8b07a);const hx=sz.x/2+.25,hz=sz.z/2+.25,hy=Math.min(4,H+.3);
+ for(const [x,z] of[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]])sc.add(cyl(.05,.05,hy,wd,x,0,z,6));
+ for(const y of[hy*.5,hy])for(const [a,b,cc,d] of[[-hx,-hz,hx,-hz],[hx,-hz,hx,hz],[hx,hz,-hx,hz],[-hx,hz,-hx,-hz]])sc.add(seg(V(a,y,b),V(cc,y,d),.035,wd));
+ sc.position.set(c.x,base,c.z);scene.add(sc);
+ X.building=true;BUILDS.push({X,items,sc,start:performance.now(),ph:-1,end:items.reduce((a,b)=>Math.max(a,b.t0),0)+.8});
+}
+const PHN=['기초 다지는 중','기둥 세우는 중','지붕 올리는 중'];
+function tickBuilds(now,dt){
+ for(let i=BUILDS.length-1;i>=0;i--){const B=BUILDS[i],el=(now-B.start)/1000,f=B.X.f;
+  const ph=Math.min(2,Math.floor(el/1.4));if(ph!==B.ph&&el<B.end){B.ph=ph;pop(V(f.x,groundY(f.x,f.z)+2.6,f.z),PHN[ph],'t');play('pluck',.4)}
+  B.items.forEach(it=>{const k=Math.min(1,Math.max(0,(el-it.t0)/.5));if(k>0&&!it.d){it.d=1;const w=it.o.getWorldPosition(V());dustAt(w.x,groundY(f.x,f.z),w.z,3)}
+   const e=k<=0?.0001:easeBack(k);it.o.scale.copy(it.s0).multiplyScalar(Math.max(.0001,e));it.o.position.copy(it.p0);it.o.position.y-=(1-k)*.35});
+  const ks=el>B.end-.3?Math.max(0,1-(el-B.end+.3)/.6):Math.min(1,el/.3);B.sc.scale.set(1,Math.max(.001,ks),1);
+  if(el>B.end+.4){B.items.forEach(it=>{it.o.scale.copy(it.s0);it.o.position.copy(it.p0)});scene.remove(B.sc);if(B.X.deco)B.X.deco.visible=true;B.X.building=false;BUILDS.splice(i,1);
+   dustAt(f.x,groundY(f.x,f.z),f.z,10,0xfff3b0);play('hatch');pop(V(f.x,groundY(f.x,f.z)+2.6,f.z),'완성!','t')}}
+ for(let i=FXP.length-1;i>=0;i--){const m=FXP[i],u=m.userData;u.t+=dt;m.position.addScaledVector(u.v,dt);u.v.y-=dt*.8;const k=u.t/u.life;m.scale.setScalar(1+k*1.6);m.material.opacity=.75*(1-k);if(k>=1){scene.remove(m);m.geometry.dispose();m.material.dispose();FXP.splice(i,1)}}
+ for(let i=UPS.length-1;i>=0;i--){const U=UPS[i],k=(now-U.t)/700;if(k>=1){U.g.scale.set(1,1,1);UPS.splice(i,1);continue}const a=Math.sin(k*Math.PI*3)*(1-k)*.12;U.g.scale.set(1-a*.6,1+a,1-a*.6)}
+}
+const UPS=[];
+function upgradeFx(X){UPS.push({g:X.g,t:performance.now()});dustAt(X.f.x,groundY(X.f.x,X.f.z),X.f.z,8,0xfff3b0)}
 // plot signs
 const plotObjs={};
 function refreshPlots(){
@@ -744,7 +810,7 @@ function dayK(){if(S.dn=='day')return 1;if(S.dn=='night')return 0;const d=new Da
 function applyDay(k){dk=k;hemi.intensity=.25+.5*k;sun.intensity=.15+.7*k;
  sun.color.lerpColors(new THREE.Color(0x8fa8ff),new THREE.Color(0xffffff),k);hemi.color.lerpColors(new THREE.Color(0x7088c0),new THREE.Color(0xf2fff0),k);
  const a=mixH('#1d2c4c','#bfe7f5',k),b=mixH('#0a1222','#eaf7f1',k);bgNow=a;view.style.background=`linear-gradient(${a},${b})`;scene.fog.color.set(mixH('#1a2848','#cdeef4',k));
- skyU.top.value.set(mixH('#0b1430','#6fc1ec',k));skyU.mid.value.set(mixH('#1d2c55','#c6ebf6',k));skyU.bot.value.set(mixH('#14203f','#e3f6f2',k));skyU.night.value=1-k;waterU.night.value=(1-k)*.85;view.classList.toggle('night',k<.5);
+ skyU.top.value.set(mixH('#0b1430','#6fc1ec',k));skyU.mid.value.set(mixH('#1d2c55','#c6ebf6',k));skyU.bot.value.set(mixH('#14203f','#e3f6f2',k));skyU.night.value=1-k;waterU.night.value=(1-k)*.85;view.classList.toggle('night',k<.5);document.body.classList.toggle('night',k<.5);
  if(FX.fire)FX.fire.ex.pl.intensity=.6+1.6*(1-k);
  $('dn').textContent='낮밤: '+({auto:'자동',day:'낮',night:'밤'})[S.dn]+(S.dn=='auto'?(k<.5?' (밤)':' (낮)'):'')}
 
@@ -767,7 +833,7 @@ function removeEnt(id){const e=ent[id];if(!e)return;freeSlot(e);scene.remove(e.r
 function refreshEnt(m){const e=ent[m.id];if(!e)return;const p=e.root.position.clone(),y=e.yaw;removeEnt(m.id);spawnEnt(m,p.x,p.z);ent[m.id].yaw=y}
 function chooseGoal(e,m){
  const night=dk<.5,tr=trait(m);const W={sleep:night?4:1,roast:night?3:1,star:night?4:.6,swing:night?.3:1.2,soccer:night?.2:1.3,dance:night?1.5:1,fish:night?.5:1.2,water:night?.2:1,slide:night?.4:1.4,tramp:night?.4:1.4,merry:night?.4:1.2,seesaw:night?.4:1.1,spa:night?2:1,ice:night?.5:1.5};
- const opts=[];built().forEach(f=>{const X=FX[f.id];if(!X)return;const free=X.slots.map((s,i)=>i).filter(i=>{const s=X.slots[i];if(s.occ)return false;if(s.pose=='kid')return m.stage==0;if(s.pose=='teach')return m.stage>0;return true});
+ const opts=[];built().forEach(f=>{const X=FX[f.id];if(!X||X.building)return;const free=X.slots.map((s,i)=>i).filter(i=>{const s=X.slots[i];if(s.occ)return false;if(s.pose=='kid')return m.stage==0;if(s.pose=='teach')return m.stage>0;return true});
   if(free.length)opts.push({f,X,free,w:(W[f.act]??1)*(1+.15*S.fac[f.id])*(tr.fav.includes(f.id)?3.5:1)})});
  if(!opts.length||Math.random()<.3)return null;
  let r=Math.random()*opts.reduce((a,o)=>a+o.w,0),o=opts[0];for(const q of opts){r-=q.w;if(r<=0){o=q;break}}
@@ -876,7 +942,7 @@ function focus(fid){const f=FAC.find(q=>q.id==fid);focusAt(f.x,f.z)}
 
 // ================= loop =================
 function tick(now,dt){
- S.dew+=income()*dt;
+ S.dew+=income()*dt;tickBuilds(now,dt);
  S.ms.slice().forEach(m=>{if(m.stage<2){m.g+=.15*dt;if(m.g>=100)molt(m)}});
  const t=Date.now();S.eggs.slice().forEach(g=>{if(t>=g.at)hatch(g)});
  // facilities animation + bubbles
@@ -989,7 +1055,7 @@ function pose(m,e,now,dt){
  }
  e.head.rotation.y+=(hy-e.head.rotation.y)*Math.min(1,dt*4);e.head.rotation.z+=(hz-e.head.rotation.z)*Math.min(1,dt*4);
 }
-function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;const off=innerWidth>900?Math.min(214,w*.2):0;if(off)camera.setViewOffset(w,h,off,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix()}
 resizeR=resize;setGfx();
 const ro=new ResizeObserver(resize);ro.observe(view);
 
@@ -1136,8 +1202,8 @@ function onAct(ev){
  if(a=='egg'){if(!room())return;const sp=+b.dataset.sp;S.dew-=cost;S.eggs.push({id:S.nid++,sp,at:Date.now()+SP[sp].hatch*1000});placeEggs();play('buy');toast(`알집을 마을에 놓았어요. <b>${SP[sp].hatch}초</b> 뒤에 부화해요!`)}
  if(a=='lvup'){const m=S.ms.find(x=>x.id==+b.dataset.id);S.dew-=cost;m.lv++;S.st.lvup++;setTag(m);const e=ent[m.id];if(e){emote(e,'레벨 업!','h');e.jump=1}play('molt');if(m.lv%5==0)toast(`<b>${esc(m.name)}</b> Lv.${m.lv}! ${trait(m).job}의 꿈에 한 걸음 더 가까워졌어요.`)}
  if(a=='land'){const l=+b.dataset.l;if(built().length<LANDS[l].need)return;S.dew-=cost;openLand(l);refreshPlots();focusAt(LANDS[l].x,LANDS[l].z,22);play('hatch');toast(`구름이 걷히고 <b>${LANDS[l].n}</b>이(가) 나타났어요! 다리를 건너 주민들이 놀러 갈 거예요.`);if(cardS&&cardS.k=='l')hideCard()}
- if(a=='build'){const f=FAC.find(q=>q.id==b.dataset.f);if(f.land&&!landOpen(f.land))return;S.dew-=cost;S.fac[f.id]=1;spawnFac(f);refreshPlots();focus(f.id);applyDay(dk);play('hatch');toast(`<b>${f.n}</b>을(를) 지었어요! 주민들이 곧 놀러 올 거예요.`)}
- if(a=='up'){const f=FAC.find(q=>q.id==b.dataset.f);S.dew-=cost;S.fac[f.id]++;play('buy');const lv=S.fac[f.id];if(FX[f.id])lvDeco(FX[f.id]);toast(LVM[lv]?`<b>${f.n}</b> 레벨 ${lv}! 특별 혜택: <b>${LVM[lv]}</b>`:`<b>${f.n}</b> 레벨 ${lv}! 이슬이 초당 ${fmt(f.inc)}개 더 모여요.`)}
+ if(a=='build'){const f=FAC.find(q=>q.id==b.dataset.f);if(f.land&&!landOpen(f.land))return;S.dew-=cost;S.fac[f.id]=1;spawnFac(f);animateBuild(FX[f.id]);refreshPlots();focus(f.id);applyDay(dk);play('hatch');toast(`<b>${f.n}</b>을(를) 지었어요! 주민들이 곧 놀러 올 거예요.`)}
+ if(a=='up'){const f=FAC.find(q=>q.id==b.dataset.f);S.dew-=cost;S.fac[f.id]++;play('buy');const lv=S.fac[f.id];if(FX[f.id]){lvDeco(FX[f.id]);upgradeFx(FX[f.id])}toast(LVM[lv]?`<b>${f.n}</b> 레벨 ${lv}! 특별 혜택: <b>${LVM[lv]}</b>`:`<b>${f.n}</b> 레벨 ${lv}! 이슬이 초당 ${fmt(f.inc)}개 더 모여요.`)}
  if(a=='wear'){const m=S.ms.find(x=>x.id==sel),w=b.dataset.w;if(!S.wd[w]){S.dew-=cost;S.wd[w]=1;toast('새 옷을 샀어요! 옷장에 계속 남아 있어서 다른 주민도 입을 수 있어요.')}m.o[b.dataset.s]=w;if(w!='none'){S.st.dress++;if(b.dataset.s=='c')S.st.cos++}refreshEnt(m);play('buy')}
  save();render();
 }
