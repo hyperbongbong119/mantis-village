@@ -15,7 +15,7 @@ Pick at most three traits that a child can see from the game camera (about 6 m a
 2. **One signature feature.** Horn, crown, shield, lobes, spines, petal legs, curled abdomen.
 3. **Colour block.** Body / Dark / Light / Wing colours in `SP`, plus a wing pattern.
 
-If two species share all three, change one. This happened once already: the three white-and-green species (thistle, spiny, orchid) looked alike, so thistle became sage-grey with dark mottling and spiny got a curled abdomen with pink bands.
+If two species share all three, change one. This happened once already: the three white-and-green species (thistle, spiny, orchid) looked alike, so thistle became sage-grey with dark mottling and spiny got a curled abdomen with pink bands. The three green Korean species were split the same way: 왕사마귀 is the biggest and longest (`sc` 1.12, `al` 1.2) with tan wings and a green costa; 항라사마귀 is small (`sc` .92) and yellow-lime with a larger eyespot (`eye_r`); 넓적배사마귀 is emerald with a very wide abdomen and big white wing spots (`stig`). Check look-alikes with a lineup render at game distance (`docs/green_species.png`), not only close-ups.
 
 ## 2. Spec entry in `tools/mantis_gen.py`
 
@@ -28,6 +28,7 @@ Add to `SPEC` (defaults are in `D`):
 | `aw, ah, al, prof` | abdomen width, height, length, and its 7-point radius profile |
 | `curl, curlpow` | abdomen lift toward the tip (spiny, leaf, orchid) |
 | `wl, ww` | wing length and width ratio |
+| `stig`, `eye_r` | white wing-spot radius (`stigma`), forearm eyespot radius (`spot`) |
 | `fem, spread` | femur bulge, leg spread |
 | `pro=[…]` | pronotum: `bulge`, `knobs`, `edge`, `lobes`, `shield(wavy)`, `violin` |
 | `head=[…]` | `leafcrest`, `devilhorn`, `crown`, `cone`, `unicorn`, `forked` |

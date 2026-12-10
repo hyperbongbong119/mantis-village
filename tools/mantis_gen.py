@@ -149,9 +149,9 @@ D = dict(top=(.34, .92), th=1.0, aw=.15, ah=.15, al=.95, prof=[.62, .9, 1.0, 1.0
 SPEC = {
  # ---- Korea / East Asia / Europe ----
  'dark':   dict(aw=.15, ah=.16, al=.9, wl=.6, th=1.1, legmat='Dark', arm=['dark']),                       # 좀사마귀
- 'basic':  dict(aw=.14, ah=.15, al=1.05, wl=1.05, th=.9, pro=[('edge',)], wing=['costa']),                # 왕사마귀
- 'spot':   dict(aw=.15, ah=.16, al=.98, wl=.98, arm=['spot']),                                            # 항라사마귀
- 'wide':   dict(aw=.27, ah=.15, al=.92, wl=.95, th=1.1, prof=[.62, .92, 1.05, 1.08, 1.0, .8, .5],
+ 'basic':  dict(top=(.36, .98), aw=.125, ah=.135, al=1.2, wl=1.12, ww=.9, th=.8, legth=.9, armth=.92, pro=[('edge',)], wing=['costa']),                # 왕사마귀
+ 'spot':   dict(aw=.155, ah=.165, al=.9, wl=.92, arm=['spot'], eye_r=.082),                                            # 항라사마귀
+ 'wide':   dict(aw=.31, ah=.15, al=.9, wl=.95, ww=1.15, th=1.15, stig=.06, prof=[.62, .92, 1.05, 1.08, 1.0, .8, .5],
                 pro=[('bulge', .12)], wing=['stigma'], arm=['tub']),                                      # 넓적배사마귀
  'eye':    dict(aw=.15, al=.8, wl=.85, pro=[('lobes', .11, .13, .7, 'Body')], head=[('cone', .09, .045, 'Body')],
                 wing=['eyespot'], arm=['eye']),                                                           # 꽃사마귀
@@ -298,7 +298,7 @@ def build(k):
             if p == 'costa':
                 parts.append(tube('costa', 'Green', [V(-.08, wy + .02, vz + s * aw * .55), V(cx, wy + .026, vz + s * aw * .62), V(cx - L * .85, wy + .015, vz + s * aw * .3)], .014, .007, 6, 6))
             if p == 'stigma':
-                parts.append(disc('stigma', 'White', V(cx + L * .38, wy + .025, vz + s * aw * .5), up, .035, .008, up=V(1, 0, 0)))
+                parts.append(disc('stigma', 'White', V(cx + L * .38, wy + .025, vz + s * aw * .5), up, sp.get('stig', .035), .008, up=V(1, 0, 0)))
             if p == 'eyespot':
                 c = V(cx + L * .1, wy + .03, vz + s * .01)
                 parts.append(disc('eyeO', 'Yellow', c, up, .095, .006, seg=24, up=V(1, 0, 0)))
@@ -404,8 +404,9 @@ def build(k):
         for f in sp['arm']:
             if f == 'spot':
                 c = V(.11, -.12, s * .085)
-                parts.append(disc('ring', 'Black', c, o, .058, .01, seg=20))
-                parts.append(disc('dot', 'White', c + o * .009 + V(.008, .008, 0), o, .022, .008))
+                er = sp.get('eye_r', .058)
+                parts.append(disc('ring', 'Black', c, o, er, .01, seg=20))
+                parts.append(disc('dot', 'White', c + o * .009 + V(.008, .008, 0), o, er * .38, .008))
             if f == 'dark':
                 parts.append(disc('band', 'Black', V(.12, -.14, s * .08), o, .045, .01, stretch=1.4, up=p1))
                 parts.append(disc('wdot', 'White', V(.14, -.06, s * .088), o, .018, .008))
