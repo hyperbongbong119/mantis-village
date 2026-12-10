@@ -428,7 +428,33 @@ const groundTex=(()=>{const c=document.createElement('canvas');c.width=c.height=
  for(let i=0;i<260;i++){const px=Math.random()*512,py=Math.random()*512,r=8+Math.random()*46,cl=pick(['rgba(205,240,170,.35)','rgba(150,205,120,.28)','rgba(235,250,190,.3)','rgba(170,215,140,.25)']);const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,cl);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
  for(let i=0;i<900;i++){x.fillStyle=pick(['rgba(120,180,90,.35)','rgba(240,255,210,.5)']);x.fillRect(Math.random()*512,Math.random()*512,2,3)}
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})();
-const grassTop=new THREE.MeshToonMaterial({color:0x8fd462,map:groundTex,gradientMap:null});
+// ---------- terrain blending: grass / worn paths / sand rim / dirt & rock on slopes / snow on peaks ----------
+const terrU={isl:{value:[V(0,0,12),V(23,-1,7),V(-2,-24,7.5)]},seg:{value:Array.from({length:24},()=>new THREE.Vector4(0,0,0,0))},nseg:{value:0},night:{value:0}};
+function terrainMat(kind,color){const m=new THREE.MeshToonMaterial({color,map:kind==0?groundTex:null,gradientMap:null});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tIsl:terrU.isl,tSeg:terrU.seg,tN:terrU.nseg});
+  sh.vertexShader='varying vec3 vTW;varying vec3 vTN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTW=(modelMatrix*vec4(transformed,1.)).xyz;vTN=normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader='varying vec3 vTW;varying vec3 vTN;uniform vec3 tIsl[3];uniform vec4 tSeg[24];uniform int tN;\nfloat tH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float tNo(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(tH(i),tH(i+vec2(1,0)),f.x),mix(tH(i+vec2(0,1)),tH(i+vec2(1,1)),f.x),f.y);}float tFbm(vec2 p){return tNo(p)*.55+tNo(p*2.3)*.3+tNo(p*5.1)*.15;}\n'+
+   sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+(kind==0?`
+ {float n=tFbm(vTW.xz*.9);vec3 c=diffuseColor.rgb;
+  c*=mix(vec3(.93,1.,.9),vec3(1.06,1.03,.92),n);                       // patchy meadow tones
+  c=mix(c,c*vec3(1.08,1.04,.8),smoothstep(.6,1.4,vTW.y)*.6);           // sunny, drier grass up on the hill
+  float de=-1e3;for(int i=0;i<3;i++)de=max(de,tIsl[i].z-length(vTW.xz-tIsl[i].xy));
+  float pth=1e3;for(int i=0;i<24;i++){if(i>=tN)break;vec2 a=tSeg[i].xy,b=tSeg[i].zw,pa=vTW.xz-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);pth=min(pth,length(pa-ba*h));}
+  float pk=(1.-smoothstep(.32,.62,pth+(n-.5)*.35))*.8;c=mix(c,vec3(.62,.5,.3),pk*.55);           // worn dirt paths
+  float sl=1.-clamp(vTN.y,0.,1.);float rk=smoothstep(.35,.7,sl+(n-.5)*.25);c=mix(c,mix(vec3(.45,.33,.2),vec3(.55,.52,.46),step(.55,tNo(vTW.xz*3.+vTW.y*4.))),rk);   // dirt/rock on slopes
+  float sd=1.-smoothstep(.45,1.25,de+(n-.5)*.7);c=mix(c,mix(vec3(.93,.78,.45),vec3(.97,.86,.58),tNo(vTW.xz*6.)),sd*(1.-rk));   // sand rim toward the beach
+  diffuseColor.rgb=c;}`:`
+ {float n=tFbm(vTW.xz*.8+vTW.y*.5);vec3 c=diffuseColor.rgb;
+  c*=.82+.18*step(.5,fract(vTW.y*1.6+n*.6));                             // rock strata bands
+  c=mix(c,vec3(.3,.55,.22),(1.-smoothstep(.2,1.4,vTW.y+n*.8))*.75);     // moss near the base
+  float up=clamp(vTN.y,0.,1.);float sn=smoothstep(4.9,5.6,vTW.y+n*.9+up*.6);c=mix(c,vec3(.95,.97,1.),sn);   // snow cap
+  diffuseColor.rgb=c;}`))};
+ m.customProgramCacheKey=()=>'terr'+kind;return m}
+const grassTop=terrainMat(0,0x8fd462);
+function setPaths(){const S2=[];const c=FAC[0];FAC.forEach(f=>{if(f.id=='cafe'||f.land)return;S2.push([c.x,c.z,f.x,f.z])});
+ LANDS.forEach((L,i)=>{if(!L)return;S2.push([c.x,c.z,L.bn.x,L.bn.z]);S2.push([L.bf.x,L.bf.z,L.x,L.z]);FAC.filter(f=>f.land==i).forEach(f=>S2.push([L.x,L.z,f.x,f.z]))});
+ S2.slice(0,24).forEach((q,i)=>terrU.seg.value[i].set(...q));terrU.nseg.value=Math.min(24,S2.length)}
+setPaths();
 const skyU={top:{value:new THREE.Color(0x7cc8ee)},mid:{value:new THREE.Color(0xc9ecf6)},bot:{value:new THREE.Color(0xeaf7f1)},sunDir:{value:V(.5,.35,.3).normalize()},sunCol:{value:new THREE.Color(0xfff4d0)},night:{value:0}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(170,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -443,7 +469,7 @@ const sea=new THREE.Mesh(new THREE.CircleGeometry(120,64),waterMat(false));sea.m
 {const isl=new THREE.Mesh(new THREE.CylinderGeometry(12,11.2,1.8,40),[toon(0x9a7350),grassTop,toon(0x7a5a40)]);isl.position.y=-.9;isl.receiveShadow=true;scene.add(isl);
  const beach=new THREE.Mesh(new THREE.CylinderGeometry(12.7,12.9,.3,40),toon(0xf3dfa8));beach.position.y=-.82;beach.receiveShadow=true;scene.add(beach);
  
- const hill=new THREE.Mesh(new THREE.CylinderGeometry(3.6,5.4,1.4,28),[toon(0x86cc5c),grassTop,toon(0x86cc5c)]);hill.position.set(HILL.x,.7,HILL.z);hill.receiveShadow=true;hill.castShadow=true;scene.add(hill);
+ const hill=new THREE.Mesh(new THREE.CylinderGeometry(3.6,5.4,1.4,28),[grassTop,grassTop,grassTop]);hill.position.set(HILL.x,.7,HILL.z);hill.receiveShadow=true;hill.castShadow=true;scene.add(hill);
  const pond=new THREE.Mesh(new THREE.CircleGeometry(POND.r,40),waterMat(true,V(POND.x,POND.z,POND.r)));pond.material.userData=NOOL;pond.rotation.x=-Math.PI/2;pond.position.set(POND.x,.025,POND.z);scene.add(pond);
  const prim=new THREE.Mesh(new THREE.TorusGeometry(POND.r,.14,6,40),toon(0xc9c4bc));prim.rotation.x=Math.PI/2;prim.position.set(POND.x,.04,POND.z);prim.receiveShadow=true;scene.add(prim);
  // flower dots in grass
@@ -474,7 +500,7 @@ function buildLands(){
    place('tree_small',2.2,26.5,-6.2,0);addObs(26.5,-6.2,.5);place('tree_default',2.6,19,3.5,1);addObs(19,3.5,.5);place('tree_detailed',2.6,28.5,3,2);addObs(28.5,3,.5)}
   if(l==2){// mountain + waterfall + rainbow
    const M=new THREE.Group();const cols=[0x9e978e,0xb3ada4,0xc9c4bc];
-   [[0,0,0,4.2,5.2,2.4],[0,2.4,0,3.4,4.2,2.2],[-.4,4.6,.2,2.4,3.4,2],[-.6,6.6,.3,1.5,2.4,1.6]].forEach(([x,y,z,rt,rb,h],i)=>{const c=mesh(new THREE.CylinderGeometry(rt,rb,h,7),toon(cols[i%3]),x,y+h/2,z);c.rotation.y=i*.7;M.add(c);const top=mesh(new THREE.CylinderGeometry(rt*.96,rt*.96,.14,7),toon(0x86cf5e),x,y+h+.05,z);top.rotation.y=i*.7;M.add(top)});
+   [[0,0,0,4.2,5.2,2.4],[0,2.4,0,3.4,4.2,2.2],[-.4,4.6,.2,2.4,3.4,2],[-.6,6.6,.3,1.5,2.4,1.6]].forEach(([x,y,z,rt,rb,h],i)=>{const c=mesh(new THREE.CylinderGeometry(rt,rb,h,7),terrainMat(1,cols[i%3]),x,y+h/2,z);c.rotation.y=i*.7;M.add(c);const top=mesh(new THREE.CylinderGeometry(rt*.96,rt*.96,.14,7),i==3?terrainMat(1,0xb3ada4):grassTop,x,y+h+.05,z);top.rotation.y=i*.7;M.add(top)});
    const wf=new THREE.Mesh(new THREE.PlaneGeometry(1.1,7.4),new THREE.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:.85}));wf.position.set(.4,3.7,3.55);wf.rotation.x=-.18;M.add(wf);M.userData.wf=wf;
    const pool=new THREE.Mesh(new THREE.CircleGeometry(1.7,24),toon(0x6fd0e6));pool.rotation.x=-Math.PI/2;pool.position.set(.4,.03,4.6);M.add(pool);
    for(let i=0;i<6;i++)M.add(ball(R(.2,.35),basic(0xffffff),.4+R(-.7,.7),.15,4.1+R(-.3,.4),1,.6,1,8));
