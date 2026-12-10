@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사마귀 마을 — 소리 테스트</title>
+<style>
+ body{font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#eaf7f1;color:#234;margin:0;padding:16px 20px 40px}
+ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px;color:#2b6b4f}
+ p.s{margin:0 0 10px;font-size:13px;color:#567}
+ .row{display:flex;flex-wrap:wrap;gap:6px}
+ button{font:inherit;font-size:13px;border:0;border-radius:999px;padding:7px 12px;background:#fff;box-shadow:0 1px 3px #0002;cursor:pointer}
+ button:hover{background:#d8f3e4}button.on{background:#4caf7d;color:#fff}
+ label{font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+ input[type=range]{width:120px}
+ #log{font:12px ui-monospace,monospace;white-space:pre;background:#fff;border-radius:10px;padding:10px;max-height:320px;overflow:auto;margin-top:8px}
+ #pad{width:220px;height:140px;background:#cfe9dc;border-radius:12px;position:relative;cursor:crosshair}
+ #pad i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#2b6b4f}
+</style>
+</head>
+<body>
+<h1>사마귀 마을 — 소리 테스트</h1>
+<p class="s">아무 버튼이나 누르면 오디오가 켜져요. <span id="st">ctx: none</span></p>
+
+<h2>스위치 · 볼륨</h2>
+<div class="row" style="align-items:center">
+ <button id="tMusic">음악</button><button id="tAmb">자연 소리</button><button id="tSfx" class="on">효과음</button>
+</div>
+<div style="margin-top:8px">
+ <label>전체 <input type="range" id="vMaster" min="0" max="1" step=".01" value=".8"></label>
+ <label>음악 <input type="range" id="vMusic" min="0" max="1" step=".01" value=".4"></label>
+ <label>자연 <input type="range" id="vAmbient" min="0" max="1" step=".01" value=".5"></label>
+ <label>효과 <input type="range" id="vSfx" min="0" max="1" step=".01" value=".7"></label>
+</div>
+
+<h2>음악 분위기 SND.mood(name, night)</h2><div class="row" id="moods"></div>
+<div style="margin-top:6px"><label><input type="checkbox" id="nightV"> 밤 편곡 (night=true)</label></div>
+<h2>장면 SND.scene({land, night, rain, festival})</h2>
+<div class="row" style="align-items:center"><select id="land"></select><label><input type="checkbox" id="scN"> 밤</label><label><input type="checkbox" id="scR"> 비</label><label><input type="checkbox" id="scF"> 축제</label><button id="scGo">적용</button><button id="pre">샘플 모두 불러오기</button></div>
+<h2>자연 소리 SND.zone() <small>(여러 개 동시에 켜기 가능)</small></h2><div class="row" id="zones"></div>
+<h2>효과음 SND.play()</h2><div class="row" id="sfx"></div>
+<h2>사마귀 목소리 SND.voice(kind, size)</h2>
+<div class="row" id="voices"></div>
+<div style="margin-top:6px"><label>크기 <input type="range" id="vSize" min="0" max="2" step=".1" value="1"> <span id="vSizeT">1</span> (0 아기 · 2 큰 종)</label></div>
+<h2>위치 테스트 (x,z) — 청취자는 가운데</h2>
+<div id="pad"><i></i></div>
+<div class="row" style="margin-top:6px"><button id="sp">이 위치에서 boing</button></div>
+
+<h2>오프라인 렌더 검사</h2>
+<div class="row"><button id="render">모든 소리 렌더 (peak / RMS)</button></div>
+<div id="log"></div>
+
+<script src="sound.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const KO={day:'낮',night:'밤',playground:'놀이터',mountain:'폭포 산',rain:'비',festival:'축제',harbor:'항구',firefly:'반딧불 숲',sunflower:'해바라기',lotus:'연꽃 호수',bamboo:'대나무',oasis:'오아시스',jungle:'정글',maple:'단풍 골짜기',snow:'눈 마을',mushroom:'버섯 숲',observatory:'천문대',maze:'꽃 미로',balloon:'풍선 광장',
+ sea:'바다',meadow:'풀밭',waterfall:'폭포',forest:'숲',pond:'연못',stream:'시냇물',wind:'바람',snow_z:'눈',desert:'사막',fire:'모닥불',main:'본섬',falls:'폭포 산'};
+const mk=(parent,label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{SND.init();fn(b)};$(parent).appendChild(b);return b};
+const setOn=(id,v)=>$(id).classList.toggle('on',!!v);
+$('tMusic').onclick=()=>{SND.init();setOn('tMusic',SND.music(!SND.state().on.music))};
+$('tAmb').onclick=()=>{SND.init();setOn('tAmb',SND.ambient(!SND.state().on.ambient))};
+$('tSfx').onclick=()=>{SND.init();setOn('tSfx',SND.sfx(!SND.state().on.sfx))};
+['Master','Music','Ambient','Sfx'].forEach(k=>$('v'+k).oninput=e=>SND.setVolumes({[k.toLowerCase()]:+e.target.value}));
+const moodBtns={};SND.list.moods.forEach(m=>moodBtns[m]=mk('moods',KO[m]+' ('+m+')',()=>{SND.mood(m,$('nightV').checked);if(!SND.state().on.music){SND.music(true);setOn('tMusic',1)}refresh()}));
+let zs=new Set(SND.state().zones);const zoneBtns={};
+SND.list.zones.forEach(z=>zoneBtns[z]=mk('zones',(KO[z]||z)+' ('+z+')',()=>{zs.has(z)?zs.delete(z):zs.add(z);SND.zone([...zs]);if(!SND.state().on.ambient){SND.ambient(true);setOn('tAmb',1)}refresh()}));
+SND.list.sfx.forEach(n=>mk('sfx',n,()=>SND.play(n)));
+SND.list.lands.forEach(l=>{const o=document.createElement('option');o.value=l;o.textContent=(KO[l]||l)+' ('+l+')';$('land').appendChild(o)});
+$('scGo').onclick=()=>{SND.init();for(let i=0;i<3;i++)SND.scene({land:$('land').value,night:$('scN').checked,rain:$('scR').checked,festival:$('scF').checked});setTimeout(()=>SND.scene({land:$('land').value,night:$('scN').checked,rain:$('scR').checked,festival:$('scF').checked}),2100);if(!SND.state().on.music){SND.music(true);setOn('tMusic',1)}if(!SND.state().on.ambient){SND.ambient(true);setOn('tAmb',1)}};
+$('pre').onclick=async()=>{SND.init();const r=await SND.preload();$('log').textContent='samples loaded '+r.loaded+', failed '+r.failed};
+SND.list.voices.forEach(k=>mk('voices',k,()=>SND.voice(k,+$('vSize').value)));
+$('vSize').oninput=e=>$('vSizeT').textContent=e.target.value;
+let px=0,pz=0;$('pad').onclick=e=>{const r=$('pad').getBoundingClientRect();px=((e.clientX-r.left)/r.width-.5)*80;pz=((e.clientY-r.top)/r.height-.5)*50;
+ const i=$('pad').firstElementChild;i.style.left=(e.clientX-r.left)+'px';i.style.top=(e.clientY-r.top)+'px';SND.init();SND.play('boing',{x:px,z:pz})};
+$('sp').onclick=()=>{SND.init();SND.play('boing',{x:px,z:pz})};
+function refresh(){const s=SND.state();for(const m in moodBtns)setOn2(moodBtns[m],s.mood==m);zs=new Set(s.zones);for(const z in zoneBtns)setOn2(zoneBtns[z],zs.has(z));$('st').textContent='ctx: '+s.ctx+' · voices: '+s.voices+' · mood: '+s.mood+(s.night?' (밤)':'')+' · samples: '+s.samples+(s.sampleFails?' (실패 '+s.sampleFails+')':'')}
+function setOn2(b,v){b.classList.toggle('on',!!v)}
+setInterval(refresh,500);refresh();
+$('render').onclick=async()=>{const log=$('log');log.textContent='rendering…\n';const rows=await SND._renderAll();window.__rows=rows;
+ log.textContent='name'.padEnd(24)+'peak   peakdB  rmsdB  active  flags\n'+rows.map(r=>r.name.padEnd(24)+String(r.peak).padEnd(7)+String(r.peakDb).padEnd(8)+String(r.rmsDb).padEnd(7)+String(r.active).padEnd(8)+(r.clip?'CLIP ':'')+(r.silent?'SILENT':'')).join('\n')};
+</script>
+</body>
+</html>
