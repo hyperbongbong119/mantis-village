@@ -10,6 +10,8 @@
 | `models/fac_icecream.json` | 이슬 아이스크림 가게 | 5,084 | 157 KB | 4.45 | `docs/assets/fac_icecream.png` |
 | `models/fac_nursery.json` | 꼬마 유치원 | 4,306 | 139 KB | 3.50 | `docs/assets/fac_nursery.png` |
 | `models/fac_spa.json` | 폭포 온천 | 5,272 | 158 KB | 3.09 | `docs/assets/fac_spa.png` |
+| `models/room_terrarium.json` | 내 방 + 사육장 | 5,372 | 166 KB | — | `docs/assets/room_terrarium.png` |
+| `models/ride_boat.json` | 호두 유람선 | 3,768 | 108 KB | 2.95 | `docs/assets/ride_boat.png` |
 
 예산: 건물당 삼각형 6,000개 이하, json 250 KB 이하 → 모두 통과.
 미리보기 PNG는 4칸: 정면 · 게임 카메라 같은 3/4 위 · 옆면 · 문 열린 클로즈업.
@@ -132,6 +134,35 @@
 - 창: `win_hut` (오두막 -x 면, 온천 쪽). 돌 등(`deco_lamp`)도 Glow.
 - 크기: x -2.25~3.28, z -2.65~2.41. 장애물: 온천 (0,0) r 1.5 + 오두막 로컬 (2.25,-1.05) r 0.75 + 바위 로컬 (-0.25,-1.95) r 1.0 권장.
 
+### room_terrarium — 내 방 + 사육장 (`assets-src/room_gen.py`, 예산 15k / 400 KB)
+- 원점 = **사육장 바닥 윗면 중심** (`floor_base` 윗면이 y=0), +z = 앞 유리 / 카메라 쪽.
+- **사육장 안쪽 공간: x ±1.6, z ±1.2, y 0~3.0 (3.2 × 2.4 × 3.0) — 완전히 비어 있음** (생성기가 안쪽에 다른 노드의 꼭짓점이 0개인지 검사).
+  바닥재·나뭇가지·식물은 게임 코드에서 y=0 위에 놓으면 된다.
+- 유리(머티리얼 `Glass`, 0xdff4ff, 두께 0.05, 각각 별도 노드, 피벗 = 판의 아래 가운데):
+  `glass_front` (z +1.225) · `glass_back` (z -1.225) · `glass_l` (x -1.625) · `glass_r` (x +1.625), 높이 0~3.0.
+  `glass_front.visible=false` 로 숨기면 안이 바로 보인다. 투명 처리 예:
+  `if(m.name=='Glass'){mat.transparent=true;mat.opacity=.28;mat.depthWrite=false}` (미리보기도 이렇게 그림).
+- `tank_frame`: 모서리 기둥 4개(±1.66, ±1.26) + 위 테두리(y 3.0~3.1). `lid`: 망 뚜껑 y 3.1~3.2(손잡이 3.31),
+  **피벗 = 뒤쪽 모서리 (0, 3.1, -1.32)** → `lid.rotation.x = -1.1` 로 열 수 있음.
+- `desk`: 상판 y -0.4~-0.15, x -4.0~4.4, z -2.45~2.0, 오른쪽 서랍장. 방 바닥 윗면 y=-4.6 (`room_floor`).
+  즉 아이 책상 높이 ≈ 4.45 (사마귀 1.35 기준 동화책 비율).
+- 방: `room_floor` (x -8~7, z -3~6.6), `room_wall_back` (z -3), `room_wall_left` (x -8), 벽 높이 13.5(위는 화면 밖).
+  `window`(낮 하늘 `Daylight`, 구름·해) 는 사육장 바로 뒤 x -2.5~3.1, y 1.7~6.5. `curtain_l/r`, `curtain_rod`.
+- `shelf`: 왼쪽 벽 선반(y 3.6) + 책 5권 + 화분. `rug`: 둥근 줄무늬 러그 중심 (0.5, -4.6, 3.5) r 2.95.
+- 소품: `deco_lamp`(책상 스탠드, Glow 전구), `deco_spray`(분무기 — 사마귀 물 주기), `deco_desk`(연필꽂이, 공책).
+- 전체 범위: x -8~7, y -4.8~8.9, z -3~6.6.
+
+### ride_boat — 호두 껍데기 유람선 (예산 8k / 250 KB)
+- 원점 = 선체 중심의 **수면** (y=0), 뱃머리 +x. 선체 길이 3.6 (x ±1.8) × 폭 1.58, 용골 y -0.55, 테두리 y 0.4.
+  꼬리 덩굴·뱃머리 끝 포함 전체 범위 x -2.05~1.97, y -0.55~2.95, z ±0.87(구명 튜브 포함).
+- 노드: `hull`(호두 무늬 주름 + 짙은 이음선 테두리, 안쪽은 밝은 색) · `deck`(판자, 윗면 y -0.055) ·
+  `seat_0`(앞, x 0.5) · `seat_1`(뒤, x -0.5) · `pillar_poles`(가운데 줄 기둥 x ±1.15) · `roof_leaf`(나뭇잎 차양, 아랫면 ≈1.82) ·
+  `mast`(x -1.15, 꼭대기 2.88) · `flag` · `deco_lantern`(뱃머리 Glow) · `deco_ring`(양옆 구명 튜브) · `deco_stem`(고물 꼭지).
+- **좌석**: 벤치 길이 1.0(z ±0.5), 뱃머리를 향함(등받이는 -x 쪽). `seat_N` 피벗 = 방석 윗면 가운데 **(±0.5, 0.40, 0)**,
+  갑판에서 0.455 위. 사마귀를 피벗에 앉히고 `ry=0`(+x 바라봄).
+- **`flag`**: 피벗 = 돛대에 붙은 쪽 (-1.15, 2.6, 0), 천은 -x(뒤)로 날림 → `flag.rotation.y = Math.sin(t*3)*.25` 로 흔들기.
+- 앉은 사마귀(앉은키 ~1.0)의 머리 ≈ 1.4 < 차양 1.82. 서 있는 어른(1.35)도 갑판에서 차양까지 여유 있음.
+
 ## 게임에 넣는 법 (개발자용 — index.html 은 에셋 담당이 건드리지 않았음)
 
 ```js
@@ -195,5 +226,10 @@ NODE_PATH=<playwright 위치> THREE_DIR=<three@0.147 위치> node assets-src/fac
 | nursery | `fac_nursery -1.0,1.0 … 25` |
 | spa | `fac_spa 2.25,-.35 … 15` |
 
-소스: `assets-src/fac_lib.py`(도형·검사·내보내기), `assets-src/fac_gen.py`(시설 5종),
+방·배: `$BL -I assets-src/room_gen.py -- /tmp/room_gltf models [room boat]`, 미리보기:
+`PQ='&gy=-4.8&gr=14&hide=glass_front&ck=.22' node assets-src/fac_preview.js room_terrarium 0,0 docs/assets/room_terrarium.png 0`,
+`PQ='&gc=8fe0e8&cy=-0.08&hide=roof_leaf&ck=.45' node assets-src/fac_preview.js ride_boat 0,0 docs/assets/ride_boat.png 50`
+(PQ: gy 바닥 높이, gc 바닥색, gr 바닥 반지름, cy 캡슐 바닥 높이, hide 4번째 칸에서 숨길 노드, ck 클로즈업 거리).
+
+소스: `assets-src/fac_lib.py`(도형·검사·내보내기), `assets-src/fac_gen.py`(시설 5종), `assets-src/room_gen.py`(방·배),
 `assets-src/fac_preview.html` + `fac_preview.js`(게임과 같은 툰+외곽선 렌더).

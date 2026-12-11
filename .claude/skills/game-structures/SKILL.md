@@ -39,6 +39,11 @@ Run with the bpy module: `<blender-python> -I assets-src/fac_gen.py -- <gltf_dir
 - Lathe profiles go **bottom → outward → top → inward** (CCW in r/y) so normals face out.
 - Normals: `orient()` flips each closed island to positive signed volume. Do **not** use `bmesh.ops.recalc_face_normals`
   — it flips small meshes that sit far from the origin (shows as black faces under toon shading).
+- After moving origins to pivots, call `bpy.context.view_layer.update()` before any measuring (`finish()` does). Without it
+  `matrix_world` is stale and every node with a non-zero pivot is measured in the wrong place (false floating/intruder reports).
+- Scenes whose lowest point is not y=0 (a room floor below the tank, a boat keel below the waterline) pass `ground=<y>` to
+  `finish()`; extra scene checks go in `extra=lambda: {...}` (e.g. `interior_empty()` in room_gen.py proves an "empty slot"
+  volume really is empty).
 - Thin sheets (waterfalls, flags) get `bev=0`; a bevel wider than half the thickness inverts the mesh.
 - Bevels: `seg=1` (chamfer + harden normals) is enough under a 4-step toon ramp; keep `seg=2` for hero edges only.
 - Materials are named by role and created from `PAL` (sRGB hex identical to the game's `toon(0x…)`); the Base Color is
@@ -79,6 +84,9 @@ Node origins are the scale pivots of the construction animation (`animateBuild` 
    `NODE_PATH=<dir containing playwright> THREE_DIR=<three@0.147.0 dir> node assets-src/fac_preview.js fac_<id> <capsuleX,Z> docs/assets/fac_<id>.png <frontYawDeg>`.
    The page draws like the game (MeshToonMaterial + 4-step gradient + OutlineEffect, legacyMode=false) with a 1.35 pink capsule
    in the doorway, a 1.50 clearance ring, and 4 panels: front, 3/4 game-camera, side, door-open close-up.
+   Extra page params through env `PQ`: `gy` ground height, `gc` ground colour hex (water `8fe0e8`), `gr` ground radius,
+   `cy` capsule base height, `hide=<node>` adds a close-up panel with that node hidden (e.g. `glass_front`, `roof_leaf`),
+   `ck` close-up distance. Material `Glass` is drawn transparent (opacity .28), like the game will.
 3. Look at the PNG: capsule fits under the ring and the door, no black faces, nothing hovering, slots visibly free,
    silhouette readable from the 3/4 view, colours match the palette (if everything looks washed-out pink, the colour space is wrong).
 4. Optional in-game check: copy index.html to a scratch dir (symlink models/tex/sfx/audio), apply the integration snippet from
@@ -89,5 +97,7 @@ Node origins are the scale pivots of the construction animation (`animateBuild` 
 
 - `assets-src/fac_lib.py` — primitives, orientation, checks, export/embed
 - `assets-src/fac_gen.py` — one `build_<id>()` per facility; returns `(door_spec, preview_args)`
+- `assets-src/room_gen.py` — non-facility scenes (my-room terrarium, tour boat): same Node/finish flow, functional node
+  names (`glass_*`, `lid`, `seat_N`, `flag`) instead of build phases where the lead animates them directly
 - `assets-src/fac_preview.html`, `assets-src/fac_preview.js` — game-equivalent renderer
 - `docs/ASSETS.md` — asset list, palette, scale table, per-building notes, integration snippet

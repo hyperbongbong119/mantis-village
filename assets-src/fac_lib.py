@@ -27,6 +27,9 @@ PAL = {
     'BookY': 0xffc93c, 'BookG': 0x7ad16b, 'BookP': 0xb37dff, 'Scale': 0x94613c, 'ScaleTip': 0xd6a271,
     'Roof': 0xff9ad5, 'RoofDark': 0xe57bb8, 'Wall': 0xfff1e0, 'Blue': 0x4fa3ff, 'Red': 0xff6f6f,
     'Towel': 0xffffff, 'Lilac': 0xc9a6ff, 'Petal': 0xffffff, 'Moss': 0x8fcf6a,
+    'Glass': 0xdff4ff, 'Screen': 0xb9c6cf, 'Daylight': 0xd4f0ff, 'Paper': 0xfff3dc, 'Curtain': 0xffc2d4,
+    'Rug1': 0xa8e6cf, 'Rug2': 0xfff1c4, 'Rug3': 0xffb3d1, 'Walnut': 0xc8945c, 'WalnutDark': 0x9a6a40,
+    'WalnutIn': 0xf2dcb0, 'Pot': 0xff9a7a,
 }
 MATS = {}
 def mat(n):
@@ -286,7 +289,7 @@ def mesh_world_tris(o):
 def tri_count():
     return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 
-def check(door=None, ref_h=1.35):
+def check(door=None, ref_h=1.35, ground=0.0):
     """door = dict(hinge=(x,y,z), width, normal=(nx,0,nz) pointing out of the building, height)
     Returns report dict: inverted components, floating components, door clearance."""
     rep = {'nodes': {}, 'inverted': [], 'floating': [], 'door': None}
@@ -326,7 +329,7 @@ def check(door=None, ref_h=1.35):
         for j in range(i + 1, len(comps)):
             a, b = comps[i], comps[j]
             if all(a[1][k] - tol <= b[2][k] and b[1][k] - tol <= a[2][k] for k in range(3)): par[fnd(i)] = fnd(j)
-    grounded = {fnd(i) for i, c in enumerate(comps) if c[1].y <= .03}
+    grounded = {fnd(i) for i, c in enumerate(comps) if c[1].y <= ground + .03}
     for i, c in enumerate(comps):
         if fnd(i) not in grounded: rep['floating'].append((c[0], [round(x, 2) for x in c[1]], [round(x, 2) for x in c[2]]))
     if door:
@@ -353,12 +356,14 @@ def check(door=None, ref_h=1.35):
                        'blocked_rays': blocked[:5]}
     return rep
 
-def finish(out_dir, name, door=None, models_dir=None):
+def finish(out_dir, name, door=None, models_dir=None, ground=0.0, extra=None):
     for nd in NODES: nd.done()
+    bpy.context.view_layer.update()   # refresh matrix_world after moving origins to pivots (checks need it)
     for o in bpy.data.objects:
         if o.type == 'MESH':
             o.data.validate()
-    rep = check(door)
+    rep = check(door, ground=ground)
+    if extra: rep.update(extra())
     rep['tris'] = tri_count()
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name + '.gltf')

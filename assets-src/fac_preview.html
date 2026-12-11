@@ -9,25 +9,27 @@
 // open=1 swings the 'door' node open in the 4th panel.
 THREE.ColorManagement.legacyMode=false; // same as the game
 const Q=new URLSearchParams(location.search);const M=Q.get('m')||'fac_cafe',CX=+(Q.get('cx')||0),CZ=+(Q.get('cz')||1),FY=(+(Q.get('fy')||0))*Math.PI/180;
+const GY=+(Q.get('gy')||0),GC=parseInt(Q.get('gc')||'9be07a',16),CY=+(Q.get('cy')||0),HIDE=Q.get('hide');
 const W=520,H=440;
 const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const OL=new THREE.OutlineEffect(R,{defaultThickness:.0032,defaultColor:[.13,.2,.15],defaultAlpha:.85});
 const grad=(()=>{const c=document.createElement('canvas');c.width=4;c.height=1;const x=c.getContext('2d');['#6e6e6e','#aaaaaa','#e0e0e0','#ffffff'].forEach((v,i)=>{x.fillStyle=v;x.fillRect(i,0,1,1)});const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.NearestFilter;return t})();
 const S=new THREE.Scene();S.background=new THREE.Color(0xcfeef5);
 S.add(new THREE.HemisphereLight(0xf2fff0,0x6a5a40,.75));const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(10,20,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:60});sun.shadow.bias=-.0015;S.add(sun);
-const gnd=new THREE.Mesh(new THREE.CircleGeometry(5,48),new THREE.MeshToonMaterial({color:0x9be07a,gradientMap:grad}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;gnd.userData.outlineParameters={visible:false};S.add(gnd);
-const cap=new THREE.Mesh(new THREE.CapsuleGeometry(.17,1.35-.34,6,12),new THREE.MeshToonMaterial({color:0xff4fd8,gradientMap:grad}));cap.position.set(CX,1.35/2,CZ);cap.castShadow=true;S.add(cap);
+const gnd=new THREE.Mesh(new THREE.CircleGeometry(5,48),new THREE.MeshToonMaterial({color:GC,gradientMap:grad}));gnd.rotation.x=-Math.PI/2;gnd.position.y=GY;gnd.scale.setScalar(Q.get('gr')?+Q.get('gr')/5:1);gnd.receiveShadow=true;gnd.userData.outlineParameters={visible:false};S.add(gnd);
+const cap=new THREE.Mesh(new THREE.CapsuleGeometry(.17,1.35-.34,6,12),new THREE.MeshToonMaterial({color:0xff4fd8,gradientMap:grad}));cap.position.set(CX,CY+1.35/2,CZ);cap.castShadow=true;S.add(cap);
 // thin ring at reference height + .15 (required clearance)
-const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.012,6,24),new THREE.MeshBasicMaterial({color:0xff2fb0}));ring.rotation.x=Math.PI/2;ring.position.set(CX,1.5,CZ);S.add(ring);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.012,6,24),new THREE.MeshBasicMaterial({color:0xff2fb0}));ring.rotation.x=Math.PI/2;ring.position.set(CX,CY+1.5,CZ);S.add(ring);
 const cam=new THREE.PerspectiveCamera(32,W/H,.1,100);
 window.RESULT=null;
 new THREE.GLTFLoader().load('../models/'+M+'.json',g=>{const o=g.scene;let tris=0;const names=[],mats={};
- o.traverse(q=>{if(q.isMesh){const m=q.material;const hx=m.color.getHex(THREE.SRGBColorSpace||'srgb');mats[m.name]='#'+hx.toString(16).padStart(6,'0');q.material=new THREE.MeshToonMaterial({color:hx,gradientMap:grad});q.castShadow=q.receiveShadow=true;tris+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3}});
+ o.traverse(q=>{if(q.isMesh){const m=q.material;const hx=m.color.getHex(THREE.SRGBColorSpace||'srgb');mats[m.name]='#'+hx.toString(16).padStart(6,'0');q.material=new THREE.MeshToonMaterial({color:hx,gradientMap:grad});if(m.name=='Glass'){Object.assign(q.material,{transparent:true,opacity:.28,depthWrite:false});q.castShadow=false}q.castShadow=q.receiveShadow=true;tris+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3}});
  o.children.forEach(c=>names.push(c.name));S.add(o);
  const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),ct=bb.getCenter(new THREE.Vector3());const rad=Math.max(sz.x,sz.y,sz.z)*.5+.4;
  const views=[[FY,.18,1.0],[FY+.62,.66,1.08],[FY+Math.PI/2,.15,1.0]];const shots=[];
  const shoot=(yaw,el,k,t)=>{const d=rad/Math.sin(16*Math.PI/180)*k*.95;const tg=t||ct;cam.position.set(tg.x+Math.sin(yaw)*Math.cos(el)*d,tg.y+Math.sin(el)*d,tg.z+Math.cos(yaw)*Math.cos(el)*d);cam.lookAt(tg);OL.render(S,cam);return R.domElement.toDataURL('image/png')};
  views.forEach(v=>shots.push(shoot(...v)));
+ const hid=HIDE&&o.getObjectByName(HIDE);if(hid){hid.visible=false;shots.push(shoot(FY+.3,.25,+(Q.get('ck')||.3),new THREE.Vector3(CX,CY+1.2,CZ)));}
  const door=o.getObjectByName('door');if(door){door.rotation.y+=(+(Q.get('open')||-1.2));shots.push(shoot(FY+.45,.2,.3,new THREE.Vector3(CX,.95,CZ)));}
  const out=document.getElementById('out');out.width=W*shots.length;out.height=H+26;const x=out.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,out.width,out.height);
  let n=0;shots.forEach((s,i)=>{const im=new Image();im.onload=()=>{x.drawImage(im,i*W,26);if(++n==shots.length){x.fillStyle='#234';x.font='15px sans-serif';

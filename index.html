@@ -44,6 +44,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 .pop.h{color:#ff7aa2;text-shadow:0 2px 0 #8a1b44}
 .pop.t{font-size:17px;color:#3a2c00;background:#fff;border-radius:10px;padding:3px 9px;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 @keyframes up{to{transform:translate(-50%,-190%);opacity:0}}
+#lchip{position:absolute;left:50%;bottom:92px;transform:translate(-50%,20px);z-index:7;display:flex;gap:10px;align-items:center;padding:8px 10px 8px 16px;border-radius:999px;background:var(--glass2,#fff);border:1px solid var(--gline,#ddd);box-shadow:0 8px 22px rgba(0,0,0,.18);font-size:15px;opacity:0;pointer-events:none;transition:.35s}
+#lchip.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#lchip b{font-family:Jua,sans-serif;font-weight:400;color:var(--leaf)}body.night #lchip{color:#e8f1ff}
 #toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:5;display:grid;gap:8px;width:min(92%,460px);pointer-events:none}
 .tst{background:#fff;border-radius:14px;padding:10px 16px;box-shadow:0 8px 20px rgba(0,0,0,.2);font-size:15px;animation:tin .3s ease-out}
 .tst b{font-family:Jua,sans-serif;font-weight:400;color:var(--leaf)}
@@ -718,7 +720,7 @@ const MODELS=['campfire_stones','tent_detailedOpen','sign','canoe','lily_large',
  'm_dark','m_basic','m_spot','m_wide','m_eye','m_leaf','m_orchid','m_devil','m_stick','m_ant','m_shield','m_unicorn','m_thistle','m_deadleaf','m_violin','m_spiny'];
 const windU={value:0};const sway=[];
 function addWind(m){m.onBeforeCompile=sh=>{sh.uniforms.uTime=windU;sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <project_vertex>','vec4 wpW=modelMatrix*vec4(transformed,1.0);float hh=clamp(wpW.y+.1,0.,2.5);wpW.x+=sin(uTime*1.8+wpW.x*.6+wpW.z*.4)*.05*hh;wpW.z+=cos(uTime*1.4+wpW.z*.6+wpW.x*.3)*.035*hh;vec4 mvPosition=viewMatrix*wpW;gl_Position=projectionMatrix*mvPosition;')};m.customProgramCacheKey=()=>'wind';m.userData.outlineParameters={visible:false}}
-const GL={};window.__dbg={buildMantis,tr,tc,ts,trO,GL,get S(){return S},LANDS,focusAt:(...a)=>focusAt(...a),hunt:()=>hunt,openLand:l=>openLand(l),camera,controls,get ent(){return ent},get visE(){return visE},get WORKERS(){return WORKERS}};
+const GL={};window.__dbg={buildMantis,tr,tc,ts,trO,GL,get S(){return S},LANDS,focusAt:(...a)=>focusAt(...a),hunt:()=>hunt,openLand:l=>openLand(l),camera,controls,get ent(){return ent},get visE(){return visE},get WORKERS(){return WORKERS},life:{molt:id=>molt(S.ms.find(m=>m.id==id)),egg:(sp,x,z)=>{S.eggs.push({id:S.nid++,sp,at:Date.now()+1500,x,z});placeEggs()},lay:id=>{const e=ent[id];freeSlot(e);e.state="lay";e.mt=0},get L(){return LIFE}}};
 const KCOL={grass:0x6cc04a,leafsGreen:0x58b048,leafsDark:0x3f9a52,stone:0xcdc8bf,stoneDark:0x9e978e,dirt:0x9a7a5c,woodBark:0x8a5a36,woodBarkDark:0x6e4a30,wood:0xc08a56,woodDark:0x8a5a36,woodInner:0xe8cfa8,colorTan:0xf2d6a8,_defaultMat:0xf6efe4};
 const kmat=(m,wind)=>{if(!m.map)return toon(KCOL[m.name]??m.color.getHex(THREE.SRGBColorSpace||'srgb'));const k='tx'+m.map.uuid+(wind?'w':'');if(MC[k])return MC[k];
  const t=new THREE.MeshToonMaterial({map:m.map,gradientMap:grad,color:m.color,alphaTest:m.alphaTest||(m.transparent?.5:0),side:(m.alphaTest||m.transparent)?THREE.DoubleSide:m.side});if(wind)addWind(t);return MC[k]=t};
@@ -938,7 +940,7 @@ function spawnEnt(m,x,z){
 }
 const IDLETXT={nap:'벌러덩 누워 늦잠 자는 중',yawn:'하품하는 중',posing:'멋진 포즈 잡는 중',push:'팔굽혀펴기 하는 중',hop:'폴짝폴짝 뛰는 중',wave:'친구에게 인사하는 중',flower:'꽃 따서 머리에 다는 중',care:'아기 사마귀 돌보는 중',prank:'친구 놀래키는 중',readwalk:'걸으며 책 읽는 중',singwalk:'콧노래 부르며 산책 중',jog:'조깅하는 중',snack:'아이스크림 먹으며 산책 중'};
 function doingTxt(e){if(!e)return'';if(e.state=='held')return'번쩍 들려서 신난 중';if(e.state=='walk'&&!e.goal&&!e.ia){const l=landOf(e.root.position.x,e.root.position.z);if(l>0)return LANDS[l].n+' 구경하는 중'}if(e.state=='act'&&e.goal){const sl=FX[e.goal.fid]?.slots[e.goal.si];if(sl&&sl.pose=='kid')return'유치원에서 선생님 이야기 듣는 중';if(sl&&sl.pose=='clerk')return'아이스크림 가게 점원으로 일하는 중';return FAC.find(f=>f.id==e.goal.fid).doing}if(e.ia)return IDLETXT[e.ia.k];if(e.carry)return'아이스크림 들고 할짝할짝';return e.state=='walk'?'어디론가 걸어가는 중':'쉬는 중'}
-function setTag(m){const e=ent[m.id];if(!e)return;const ww=S.daily&&((S.daily.wish||[]).concat(S.daily.want||[])).some(w=>w.id==m.id&&!w.ok);e.tag.innerHTML=esc(m.name)+(ww?'<i class="wq">소원</i>':'')+`<small>Lv.${m.lv} ${esc(trait(m).n)} ${'♥'.repeat(heartLv(m))}</small>`}
+function setTag(m){const e=ent[m.id];if(!e)return;const ww=S.daily&&((S.daily.wish||[]).concat(S.daily.want||[])).some(w=>w.id==m.id&&!w.ok);e.tag.innerHTML=esc(m.name)+(ww?'<i class="wq">소원</i>':'')+`<small>${m.gen>1?m.gen+'세대 · ':''}Lv.${m.lv} ${esc(trait(m).n)} ${'♥'.repeat(heartLv(m))}</small>`}
 function freeSlot(e){if(e.goal){const s=FX[e.goal.fid]?.slots[e.goal.si];if(s&&s.occ==e)s.occ=null}e.goal=null;if(e.hand)e.hand.clear()}
 function removeEnt(id){const e=ent[id];if(!e)return;freeSlot(e);scene.remove(e.root);scene.remove(e.blob);e.tag.remove();delete ent[id]}
 function refreshEnt(m){const e=ent[m.id];if(!e)return;const p=e.root.position.clone(),y=e.yaw;removeEnt(m.id);spawnEnt(m,p.x,p.z);ent[m.id].yaw=y}
@@ -1012,19 +1014,19 @@ const eggObjs={};
 function eggMesh(){const g=new THREE.Group();const fm=toon(0xd9b98c),rm=toon(0xb8956a);g.add(ball(.32,fm,0,.22,0,1.25,.8,.9));for(let i=-2;i<=2;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.26,.025,6,20,Math.PI),rm);r.position.set(i*.13,.12,0);r.rotation.y=Math.PI/2;r.scale.set(1,1.1-.12*Math.abs(i),1);g.add(r)}g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 function placeEggs(){
  Object.keys(eggObjs).forEach(id=>{if(!S.eggs.find(g=>g.id==id)){scene.remove(eggObjs[id].o);eggObjs[id].bar.remove();delete eggObjs[id]}});
- S.eggs.forEach(g=>{if(eggObjs[g.id])return;const o=eggMesh();const a=g.id*2.3,x=-1+Math.cos(a)*3.2,z=2+Math.sin(a)*2.2;o.position.set(x,groundY(x,z),z);scene.add(o);
+ S.eggs.forEach(g=>{if(eggObjs[g.id])return;const o=eggMesh();const{x,z}=eggPos(g);o.position.set(x,landOf(x,z)==0?groundY(x,z):0,z);scene.add(o);
   const bar=document.createElement('div');bar.className='eg';bar.innerHTML='<b></b>';labels.appendChild(bar);eggObjs[g.id]={o,bar}});
 }
 function hatch(g){
  S.eggs=S.eggs.filter(x=>x!==g);const pos=eggObjs[g.id]?.o.position.clone();
  const used=S.ms.map(m=>m.name);const name=NAMES.find(n=>!used.includes(n))||('사마귀'+S.nid);
- const m={id:S.nid++,sp:g.sp,stage:0,g:0,name,lv:1,p:pick(TRAITS).id,o:OUT()};S.ms.push(m);const first=!S.seen[g.sp];S.seen[g.sp]=1;S.st.hatched++;
- spawnEnt(m,pos?.x,pos?.z);placeEggs();play('hatch');
+ const m={id:S.nid++,sp:g.sp,stage:0,g:0,name,lv:1,p:pick(TRAITS).id,o:OUT(),gen:g.gen||1,mom:g.momN||'',born:Date.now()};S.ms.push(m);const first=!S.seen[g.sp];S.seen[g.sp]=1;S.st.hatched++;
+ spawnEnt(m,pos?.x,pos?.z);placeEggs();play('hatch');if(pos)lifeHatchFx(pos.x,pos.z,g.sp);logD(m,'born',g.momN?`${g.momN}의 알집에서 태어났어요. ${m.gen}세대예요.`:'알집에서 태어났어요.');if(!(S.seenL&&S.seenL.hatch)){S.seenL=S.seenL||{};S.seenL.hatch=1;setTimeout(()=>lifeFirst('hatch'),4500)}
  toast((first?`새로운 사마귀 발견! <b>${SP[g.sp].n}</b> '${esc(name)}'이(가) 마을 주민이 되었어요.`:`새 주민 <b>${esc(name)}</b>(${SP[g.sp].n})이(가) 태어났어요!`)+` 성격은 <b>${trait(m).n}</b>!`);render();
 }
 function molt(m){
  m.stage++;m.g=0;S.st.molts++;if(m.stage==2){m.g=100;S.adult[m.sp]=1}
- const e=ent[m.id];if(e){emote(e,'쑥쑥!');refreshEnt(m)}play('molt');
+ const e=ent[m.id];if(e){refreshEnt(m);lifeMolt(m,m.stage-1)}play('molt');
  toast(m.stage==2?`<b>${esc(m.name)}</b>이(가) 마지막 탈피를 하고 날개가 생겼어요! 어른 사마귀예요. 도감 비밀 상식 공개!`:`<b>${esc(m.name)}</b>이(가) 허물을 벗고 <b>${STG[m.stage]}</b>가 되었어요!`);render();
 }
 
@@ -1034,7 +1036,7 @@ function setNdc(ev){const r=renderer.domElement.getBoundingClientRect();ndc.set(
 const bubbles=()=>Object.values(FX).map(x=>x.bubble).filter(Boolean);
 function hitTest(){const b=ray.intersectObjects(bubbles())[0];if(b)return{bub:b.object};
  const it=ray.intersectObjects(hunt.objs.map(o=>o.g),true)[0];if(it){let o=it.object;while(o&&!o.userData.ref)o=o.parent;if(o)return{item:o.userData.ref}}
- const all=[...Object.values(ent).map(e=>e.root),...Object.values(FX).map(x=>x.g),...Object.values(plotObjs).map(p=>p.o),...landCloud.filter(c=>c&&c.visible),treeG,mailG,visE&&visE.root,...WORKERS.map(w=>w.root)].filter(Boolean);
+ const all=[...Object.values(ent).map(e=>e.root),...Object.values(FX).map(x=>x.g),...Object.values(plotObjs).map(p=>p.o),...landCloud.filter(c=>c&&c.visible),treeG,mailG,visE&&visE.root,...WORKERS.map(w=>w.root),...LIFE.exu.map(x=>x.root)].filter(Boolean);
  const h=ray.intersectObjects(all,true)[0];if(!h)return null;const u=h.object.userData;return u.mid?{mid:u.mid}:u.vis?{vis:1}:u.wk?{wk:u.wk}:u.obj?{obj:u.obj}:u.fid?{fid:u.fid}:u.plot?{plot:u.plot}:u.land?{land:u.land}:null}
 renderer.domElement.addEventListener('pointermove',ev=>{setNdc(ev);if(grabC&&!grab&&Math.hypot(ev.clientX-grabC.x,ev.clientY-grabC.y)>8)startGrab(grabC.id);if(grab){moveGrab();return}const p=new THREE.Vector3();if(ray.ray.intersectPlane(gp,p)){lookP.copy(p);lookOn=true}
  const h=hitTest();Object.entries(ent).forEach(([id,e])=>e.tag.classList.toggle('on',h&&h.mid==id));renderer.domElement.style.cursor=h?'pointer':'grab'});
@@ -1047,6 +1049,7 @@ renderer.domElement.addEventListener('pointerup',ev=>{if(!downAt)return;if(Math.
  if(h.vis){greet();return}
  if(h.wk){greetWorker(h.wk);return}
  if(h.obj=='mail'){tab='mail';render();const c=allLetters().filter(q=>S.mail.got[q.id]&&!S.mail.read[q.id]).sort((a,b)=>S.mail.got[a.id]-S.mail.got[b.id])[0];if(c)showCard('x','L:'+c.id);play('letter');return}
+ if(typeof h.obj=='string'&&h.obj.startsWith('exu:')){showCard('x',h.obj);play('pick');return}
  if(h.obj=='tree'){tab='mail';render();showCard('x','tree');play('pick');return}
  play('pick');
  if(h.mid){sel=+h.mid;tab='my';render();showCard('m',sel)}
@@ -1309,6 +1312,7 @@ function onAct(ev){
  const b=ev.target.closest('[data-act]');if(!b)return;if(b.disabled){play('no');return}
  const a=b.dataset.act,cost=+b.dataset.cost||0;
  if(a=='pick'){sel=+b.dataset.id;play('pick');render();return}
+ if(a=='exukeep'){exuKeep(+b.dataset.id);return}
  if(a=='letter'){showCard('x','L:'+b.dataset.id);play('letter');render();return}
  if(a=='lgift'){const c=allLetters().find(q=>q.id==b.dataset.id);if(c&&!S.mail.gift[c.id]){S.mail.gift[c.id]=1;giveGift(c.gift,'편지 선물로');drawCard();render()}return}
  if(a=='attget'){if(!S.att.got){S.att.got=1;giveGift(S.att.last||{},'출석 선물로');play('stamp');drawCard();render()}return}
@@ -1734,12 +1738,12 @@ function grabTick(m,e,now,dt){const P=e.root.position;
  if(e.state=='fall'){e.vy-=dt*16;P.y+=e.vy*dt;const lo=landOf(P.x,P.z),gy=lo==0?groundY(P.x,P.z):lo>0?0:.08+Math.sin(Math.PI*Math.min(1,Math.max(0,bridgeT(P.x,P.z))))*.18;e.root.rotation.z*=.85;e.root.rotation.x*=.85;
   if(P.y<=gy){P.y=gy;e.root.rotation.set(0,e.yaw,0);e.legs.forEach(L=>{L.g.rotation.y=0;L.g.rotation.z=0});e.arms.forEach(a=>a.rotation.set(0,0,0));e.sq=1;dustAt(P.x,gy,P.z,5);play('pet',.3,{x:P.x,z:P.z});emote(e,pick(['폴짝!','여기 좋다!','착지!']),'h');e.state='idle';e.until=now+R(2500,5000);
    const near=built().map(f=>FX[f.id]).filter(X=>X&&!X.building&&Math.hypot(X.f.x-P.x,X.f.z-P.z)<2.3)[0];if(near){const si=near.slots.findIndex(s=>!s.occ&&(s.pose!='kid'||m.stage==0)&&(s.pose!='teach'||m.stage>0));if(si>=0){near.slots[si].occ=e;e.goal={fid:near.f.id,si};goTo(e,near.slots[si].wx,near.slots[si].wz)}}}return true}
- return false}
+ return lifeEntTick(m,e,now,dt)}
 
 // ================= card queue & extra cards =================
 const CARDQ=[];function queueCard(k,id){if(cardS||!started)CARDQ.push([k,id]);else showCard(k,id)}
 let started=false;
-function xCard(id){if(id=='att'){const n=S.att.n,i=(n-1)%7,g=S.att.last||{};return['출석 도장',`<div class="stampc"><p class="lead">${n}번째로 마을에 놀러 왔어요!</p><div class="stamps">${ATT.map((a,j)=>`<div class="st ${j<i?'on':j==i?'now':''}"><b>${j+1}일</b><span>${j==i?'도장 쾅!':a.t}</span></div>`).join('')}</div>
+function xCard(id){if(/^(life|exu):/.test(id))return lifeCard(id);if(id=='att'){const n=S.att.n,i=(n-1)%7,g=S.att.last||{};return['출석 도장',`<div class="stampc"><p class="lead">${n}번째로 마을에 놀러 왔어요!</p><div class="stamps">${ATT.map((a,j)=>`<div class="st ${j<i?'on':j==i?'now':''}"><b>${j+1}일</b><span>${j==i?'도장 쾅!':a.t}</span></div>`).join('')}</div>
   <p class="mut">7일마다 큰 선물이 있어요. 하루쯤 쉬어도 도장은 사라지지 않아요.</p><div class="lvrow">${S.att.got?'<span class="chip ad">받았어요</span>':`<button class="btn" data-act="attget">선물 받기 · ${g.dew?'이슬 '+fmt(g.dew):''}${g.wd?' + '+(WDALL().find(w=>w[0]==g.wd)||['',''])[1]:''}</button>`}</div></div>`]}
  if(id=='away'){const A=AWAY;if(!A)return['',''];const hm=A.sec>=3600?Math.floor(A.sec/3600)+'시간 '+Math.floor(A.sec%3600/60)+'분':Math.max(1,Math.floor(A.sec/60))+'분';
   return['다녀오셨어요?',`<div class="away"><p class="lead">${hm} 동안 마을은 이렇게 지냈어요.</p><div class="sum"><div><b>${fmt(A.got)}</b><span>모인 이슬</span></div><div><b>${A.gr.length}</b><span>자란 주민</span></div><div><b>${unread()}</b><span>새 편지</span></div></div>
@@ -1775,11 +1779,11 @@ function mailHTML(){const s=treeStage(),cur=[...STORY].reverse().find(c=>S.mail.
 
 // ================= story init & tick =================
 function storyInit(){S.mail=Object.assign({got:{},read:{},gift:{}},S.mail||{});S.att=Object.assign({day:'',n:0},S.att||{});S.stamps=S.stamps||{};S.bag=S.bag||{};if(S.seed==null)S.seed=Math.floor(Math.random()*1e6);
- buildStoryProps();buildWeather();buildWorldDetail();spawnWorkers(0);LANDS.forEach((L,i)=>{if(L&&landOpen(i))spawnWorkers(i)});rollDaily();if(!S.daily.want)hunt.roll();else hunt.spawnAll();spawnVisitor();checkMail();
+ S.ms.forEach(m=>{if(m.stage==2&&!m.adAt)m.adAt=Date.now()});buildStoryProps();buildWeather();buildWorldDetail();spawnWorkers(0);LANDS.forEach((L,i)=>{if(L&&landOpen(i))spawnWorkers(i)});rollDaily();if(!S.daily.want)hunt.roll();else hunt.spawnAll();spawnVisitor();checkMail();
  if(AWAY)queueCard('x','away');started=true;if(CARDQ.length){const[k,id]=CARDQ.shift();showCard(k,id)}}
 let stAcc=0;
 function storyTick(now,dt){stAcc+=dt;if(stAcc>1){stAcc=0;checkMail();if(rollDaily()){spawnVisitor();render()}}
- weatherTick(now,dt);visitorTick(now,dt);hunt.tick(now,dt);workerTick(now,dt);worldDetailTick(now,dt);
+ weatherTick(now,dt);visitorTick(now,dt);hunt.tick(now,dt);workerTick(now,dt);worldDetailTick(now,dt);lifeTick(now,dt);
  const T=controls.target;LFX.forEach(f=>{const L=LANDS[f.l];if(Math.hypot(L.x-T.x,L.z-T.z)<L.r+40)f.fn(now,dt)});
  if(treeG){treeG.children.forEach(c=>{if(c.userData.grow){c.scale.setScalar(Math.min(1,c.scale.x+dt*.8));const k=c.scale.x;c.scale.setScalar(k<1?easeBack(k):1);if(k>=1)c.userData.grow=0}});
   const gl=treeG.getObjectByName('glow');if(gl&&gl.visible)gl.children.forEach((q,i)=>{if(q.isSprite)q.material.opacity=.2+.8*nightK()*(.7+.3*Math.sin(now/600+i))})}
@@ -1880,6 +1884,78 @@ function spawnWorkers(l){const L=l?LANDS[l]:null,f=l?WK[L.key]:WK[0];if(!f||(L&&
 function greetWorker(i){const W=WORKERS[i-1];if(!W)return;emote(W,pick(['수고하세요!','고마워요!','헤헤, 열심히 할게요!']),'h');toast(`<b>${JOBN[W.job]}</b> 사마귀예요. ${pick(['오늘도 마을을 위해 일하고 있어요.','덕분에 마을이 반짝반짝해요.','인사를 받고 힘이 났대요!'])}`);play('pet',.4,{x:W.root.position.x,z:W.root.position.z})}
 
 function monstera(l,rn,n){for(let i=0;i<n;i++){const s=lspot(l,rn,1.2,LANDS[l].r-.5,.3);if(!s)continue;const g=grp(s.x,s.z,rn()*6),k=.7+rn()*.6;for(let j=0;j<6;j++){const a=j/6*6.28+rn()*.3;const st=seg(V(0,0,0),V(Math.cos(a)*.45*k,.55*k,Math.sin(a)*.45*k),.02,toon(0x4f8a3a));const lf=ball(.42*k,toon(j%2?0x3f9a3a:0x4fae45),Math.cos(a)*.75*k,.6*k,Math.sin(a)*.75*k,1,.07,.62,10);lf.rotation.y=-a;lf.rotation.z=-.4;lf.rotation.order='YZX';g.add(st,lf)}HIDE.push({x:s.x,z:s.z,l})}}
+
+// ================= life cycle: hatch burst, molting, egg cases, generations =================
+const LIFE={babies:[],exu:[],nx:1,chip:null,lastLay:0};
+const LAY_AFTER=6*60e3,LAY_GAP=4*3600e3;   // an adult first lays 6 min after its last molt, then every 4 h at most
+function logD(m,k,txt){S.diary=S.diary||{};const d=(S.diary[m.id]=S.diary[m.id]||[]);d.push({t:Date.now(),k,txt});if(d.length>60)d.splice(0,d.length-60)}
+function spCol(sp,stage){const c=SP[sp];return stage==0&&c.j?c.j:c}
+function babyMesh(sp){const c=spCol(sp,0),B=toon(c.b),D=toon(c.d),g=new THREE.Group();
+ g.add(ball(.075,B,-.09,.1,0,1.6,.75,.8,8),seg(V(.0,.1,0),V(.11,.17,0),.022,B),ball(.045,B,.14,.2,0,1,.9,1.1,8));
+ for(const s of[1,-1]){g.add(ball(.017,toon(0x1d1d1d),.155,.22,s*.035,1,1,1,6),seg(V(.1,.16,s*.02),V(.15,.08,s*.05),.012,B));
+  for(const x of[.03,-.06])g.add(seg(V(x,.09,s*.02),V(x+.04,0,s*.13),.008,D))}
+ g.traverse(o=>{if(o.isMesh)o.castShadow=false});return g}
+function lifeHatchFx(x,z,sp){const y=landOf(x,z)==0?groundY(x,z):0,n=12;
+ for(let i=0;i<n;i++){const g=babyMesh(sp),a=i/n*6.283+R(-.2,.2);g.position.set(x+R(-.1,.1),y+.35,z+R(-.1,.1));g.rotation.y=-a;g.scale.setScalar(.01);scene.add(g);
+  LIFE.babies.push({g,a,v:R(.5,1.1),t:-i*.09,life:R(3.5,6),y0:y,ph:R(0,6)})}
+ dustAt(x,y+.2,z,7,0xfff6e0);play('hatch_burst',.6,{x,z})}
+function eggPos(g){if(g.x!=null)return{x:g.x,z:g.z};const a=g.id*2.3;return{x:-1+Math.cos(a)*3.2,z:2+Math.sin(a)*2.2}}
+
+// --- molting: tremble, slip out, leave the old skin behind ---
+const exuMat=(()=>{const m=toon(0xe9d3a4).clone();m.transparent=true;m.opacity=.62;return m})();
+function lifeMolt(m,old){const e=ent[m.id];if(!e)return;const P=e.root.position,yaw=e.yaw;
+ const X=buildMantis(m.sp,old,null),id=LIFE.nx++;X.root.traverse(o=>{if(o.isMesh){o.material=exuMat;o.castShadow=false}o.userData={obj:'exu:'+id}});
+ X.root.position.copy(P);X.root.rotation.y=yaw;scene.add(X.root);LIFE.exu.push({id,root:X.root,mid:m.id,name:m.name,stage:old,sp:m.sp,until:performance.now()+300e3});
+ freeSlot(e);e.state='molt';e.mt=0;e.m0=P.clone();e.ia=null;e.path=[];
+ logD(m,'molt',`${old+1}번째 허물을 벗고 ${STG[m.stage]}${m.stage==2?'이':'가'} 되었어요.`);if(m.stage==2){m.adAt=Date.now();logD(m,'adult','날개가 생겨서 어른 사마귀가 되었어요!')}
+ lifeChip(`<b>${esc(m.name)}</b>이(가) 허물을 벗고 있어요!`,'molt',m.id);if(!S.seenL?.molt){S.seenL=S.seenL||{};S.seenL.molt=1;setTimeout(()=>lifeFirst('molt'),6500)}}
+function lifeEntTick(m,e,now,dt){
+ if(e.state=='molt'){e.mt+=dt;const t=e.mt,P=e.root.position,fx=Math.sin(e.yaw)*-1,fz=Math.cos(e.yaw)*-1;
+  // forward direction of the model is +x in local space
+  const dx=Math.cos(e.yaw),dz=-Math.sin(e.yaw);
+  if(t<1.6){e.root.rotation.z=Math.sin(t*30)*.03;e.root.scale.y=1-.04*Math.sin(t*12)}
+  else if(t<4.2){const k=Math.min(1,(t-1.6)/2.6),s=k*k*(3-2*k);P.x=e.m0.x+dx*.55*s;P.z=e.m0.z+dz*.55*s;e.root.rotation.z=Math.sin(t*6)*.05;e.root.scale.y=.92+.08*s;if(!e.crk){e.crk=1;play('molt_crack',.5,{x:P.x,z:P.z})}}
+  else{e.root.rotation.z*=.9;e.root.scale.y=1;e.arms[0].rotation.z=Math.min(1.1,(t-4.2)*1.6);e.arms[1].rotation.z=e.arms[0].rotation.z;if(!e.yay){e.yay=1;emote(e,pick(['쑥쑥!','시원하다~','말랑말랑해요']),'h')}}
+  if(t>6){e.root.rotation.z=0;e.arms.forEach(a=>a.rotation.set(0,0,0));e.state='idle';e.until=now+R(4000,8000);e.crk=e.yay=0}
+  return true}
+ if(e.state=='lay'){e.mt+=dt;const t=e.mt;e.abd&&(e.abd.rotation.z=-.25-Math.sin(t*5)*.12);
+  if(t>1&&!e.laid){e.laid=1;lifeLayEgg(m,e)}
+  if(t>4.5){e.abd&&(e.abd.rotation.z=0);e.state='idle';e.until=now+R(5000,9000);e.laid=0}return true}
+ return false}
+
+// --- egg cases laid by adults: the next generation ---
+function lifeLayEgg(m,e){const P=e.root.position,dx=Math.cos(e.yaw),dz=-Math.sin(e.yaw),x=P.x-dx*.6,z=P.z-dz*.6;
+ const gen=(m.gen||1)+1,g={id:S.nid++,sp:m.sp,at:Date.now()+SP[m.sp].hatch*3000,x,z,gen,mom:m.id,momN:m.name};S.eggs.push(g);placeEggs();
+ m.layAt=Date.now();S.st.lays=(S.st.lays||0)+1;logD(m,'lay',`거품으로 알집을 만들었어요. ${gen}세대 아기들이 자라고 있어요.`);
+ play('ootheca_lay',.5,{x,z});dustAt(x,(landOf(x,z)==0?groundY(x,z):0)+.2,z,5,0xfffaf0);
+ lifeChip(`<b>${esc(m.name)}</b>이(가) 알집을 낳았어요! ${gen}세대가 곧 태어나요.`,'lay',m.id);if(!S.seenL?.lay){S.seenL=S.seenL||{};S.seenL.lay=1;setTimeout(()=>lifeFirst('lay'),4000)}save()}
+function lifeTryLay(now){if(now-LIFE.lastLay<9000)return;LIFE.lastLay=now;const T=Date.now();
+ if(S.eggs.length>=3||!room())return;
+ const c=S.ms.filter(m=>m.stage==2&&ent[m.id]&&ent[m.id].state=='idle'&&T-(m.adAt||0)>LAY_AFTER&&T-(m.layAt||0)>LAY_GAP&&landOf(ent[m.id].root.position.x,ent[m.id].root.position.z)>=0);
+ if(!c.length||Math.random()>.35)return;const m=pick(c),e=ent[m.id];freeSlot(e);e.state='lay';e.mt=0;e.laid=0}
+
+// --- first-time explainer cards, chips, diary ---
+function lifeFirst(k){S.seenL=S.seenL||{};S.seenL[k]=1;queueCard('x','life:'+k)}
+function lifeChip(html,k,mid){let c=$('lchip');if(!c){c=document.createElement('div');c.id='lchip';$('view').appendChild(c);c.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){const e=ent[+b.dataset.go];if(e){sel=+b.dataset.go;camGoal={t:e.root.position.clone(),off:camera.position.clone().sub(controls.target).setLength(4.8)};play('pick')}c.classList.remove('on')}})}
+ c.innerHTML=`<span>${html}</span><button class="btn sm" data-go="${mid}">가까이 보기</button>`;c.classList.add('on');clearTimeout(LIFE.chip);LIFE.chip=setTimeout(()=>c.classList.remove('on'),11000)}
+const LIFEC={
+ hatch:['알집에서 아기들이 나왔어요','<div class="big"><svg viewBox="0 0 64 48"><path d="M8 40 C6 18 22 6 32 6 C46 6 58 20 56 40Z" fill="#e7cc9c"/><path d="M14 36c4-10 30-10 36 0" stroke="#c9a76f" stroke-width="2" fill="none"/></svg></div><h4>아기 사마귀가 한꺼번에!</h4><p class="txt">사마귀 알집 하나에는 알이 <b>100~300개</b>쯤 들어 있어요. 따뜻한 봄이 오면 아기 사마귀들이 줄줄이 한꺼번에 빠져나와요.</p><div class="fun"><strong>알고 있나요?</strong>아기들은 금세 흩어져서 저마다 살 곳을 찾아가요. 그중 한 마리가 우리 마을에 남았어요!</div>'],
+ molt:['허물 벗기','<h4>허물을 벗으면 쑥 자라요</h4><p class="txt">사마귀 몸은 단단한 껍질로 덮여 있어서, 자라려면 껍질을 벗어야 해요. 이것을 <b>탈피</b>라고 해요. 사마귀는 어른이 될 때까지 보통 <b>6~9번</b> 허물을 벗어요.</p><div class="fun"><strong>알고 있나요?</strong>허물을 벗은 직후에는 몸이 말랑하고 색이 연해서, 한동안 가만히 쉬며 몸이 굳기를 기다려요. 벗어 놓은 허물은 사마귀 모양 그대로예요. 허물을 눌러서 관찰 일기에 붙여 보세요!</div>'],
+ lay:['다음 세대','<h4>엄마 사마귀의 알집</h4><p class="txt">어른 엄마 사마귀는 가을이 되면 배 끝에서 <b>거품</b>을 내어 알을 감싸요. 거품은 금방 굳어서 비와 겨울 추위를 막아 주는 튼튼한 집이 돼요.</p><div class="fun"><strong>알고 있나요?</strong>알집 속 알들은 겨울을 나고 봄에 깨어나요. 마을의 알집도 시간이 지나면 다음 세대 아기들이 태어나요!</div>']};
+function lifeCard(id){if(id.startsWith('life:'))return LIFEC[id.slice(5)]||['',''];
+ if(id.startsWith('exu:')){const x=LIFE.exu.find(q=>'exu:'+q.id==id);if(!x)return['',''];
+  return['허물 관찰',`<div class="big">${img(x.sp,x.stage)}</div><h4>${esc(x.name)}의 허물</h4><p class="txt">${STG[x.stage]} 때 입고 있던 껍질이에요. 다리, 더듬이, 눈까지 모양이 그대로 남아 있어요. 속은 텅 비어 있고 가볍답니다.</p><div class="lvrow"><button class="btn" data-act="exukeep" data-id="${x.id}">관찰 일기에 붙이기</button></div>`]}
+ return['','']}
+function lifeTick(now,dt){
+ for(let i=LIFE.babies.length-1;i>=0;i--){const b=LIFE.babies[i];b.t+=dt;if(b.t<0)continue;const g=b.g,k=b.t/b.life;
+  g.scale.setScalar(Math.min(1,b.t*3)*(k>.8?(1-k)/.2:1));g.position.x+=Math.cos(b.a)*b.v*dt;g.position.z+=Math.sin(b.a)*b.v*dt;
+  const gy=landOf(g.position.x,g.position.z)==0?groundY(g.position.x,g.position.z):0;g.position.y=gy+Math.abs(Math.sin(b.t*7+b.ph))*.12+(b.t<.4?.35*(1-b.t/.4):0);
+  if(k>=1){scene.remove(g);LIFE.babies.splice(i,1)}}
+ for(let i=LIFE.exu.length-1;i>=0;i--){const x=LIFE.exu[i];if(now>x.until){scene.remove(x.root);LIFE.exu.splice(i,1)}}
+ const T=Date.now();S.eggs.forEach(g=>{const o=eggObjs[g.id];if(!o)return;const left=g.at-T;o.o.rotation.z=left<5000&&left>0?Math.sin(now/70)*.07*(1-left/5000):0});
+ lifeTryLay(now)}
+function exuKeep(id){const i=LIFE.exu.findIndex(q=>q.id==id);if(i<0)return;const x=LIFE.exu[i],m=S.ms.find(q=>q.id==x.mid);
+ if(m){m.exu=(m.exu||0)+1;logD(m,'exu',`${STG[x.stage]} 때 허물을 관찰 일기에 붙였어요.`)}S.st.exu=(S.st.exu||0)+1;scene.remove(x.root);LIFE.exu.splice(i,1);play('diary_write',.5);toast('관찰 일기에 허물을 붙였어요.');hideCard();save()}
 
 // door swing: open when a resident is near the door
 function doorTick(now,dt){Object.values(FX).forEach(X=>{const d=X.ex&&X.ex.door;if(!d)return;if(!d.userData.wp){d.userData.wp=d.getWorldPosition(new THREE.Vector3())}const w=d.userData.wp;let near=false;for(const id in ent){const p=ent[id].root.position;if(Math.abs(p.x-w.x)<1.4&&Math.abs(p.z-w.z)<1.4){near=true;break}}const k=d.userData.k=(d.userData.k||0)+((near?1:0)-(d.userData.k||0))*Math.min(1,dt*3);d.rotation.y=-1.2*k})}
